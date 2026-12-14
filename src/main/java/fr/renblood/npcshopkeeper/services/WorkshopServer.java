@@ -43,14 +43,14 @@ public final class WorkshopServer {
     }
     private static void metadata(ServerPlayer p,JsonObject shop,String action){async(p,()->{String city=shop.has("city_id")&&!shop.get("city_id").isJsonNull()?shop.get("city_id").getAsString():"";JsonObject meta=EconomyBridge.request(p.getStringUUID(),"npc/catalogue"+(city.isBlank()?"":"?city_id="+java.net.URLEncoder.encode(city,java.nio.charset.StandardCharsets.UTF_8)),null);shop.add("cities",meta.get("cities"));shop.add("references",meta.get("references"));if(shop.has("offers"))for(var entry:shop.getAsJsonArray("offers")){var item=entry.getAsJsonObject();if(item.has("automatic")&&item.get("automatic").getAsBoolean())ShopPriceRules.automatic(shop,item);}return shop;},r->{inventory(p,r);reply(p,action,r);});}
     public static void open(ServerPlayer p,TradeNpcEntity npc,boolean edit){
-        String id=npc.getPersistentData().getString("RenbloodShopId");if(id.isBlank())return;
+        String id=shopId(npc);if(id.isBlank())return;
         if(edit&&!admin(p)){error(p,"Administrateur requis.");return;}
         if(BUSY.contains(p.getUUID())){error(p,"Une demande est déjà en cours.");return;}
         JsonObject cached=edit?null:CATALOGUES.get(p.getUUID(),id);
         if(cached!=null){view(p,cached,false);return;}
         String request=UUID.randomUUID().toString();long generation=CATALOGUES.generation();
         if(!edit){JsonObject loading=new JsonObject();loading.addProperty("id",id);loading.addProperty("name",npc.getNpcName());loading.addProperty("loading",true);loading.addProperty("open_request",request);loading.add("offers",new JsonArray());reply(p,"SHOP_VIEW",loading);}
-        async(p,()->EconomyBridge.request(p.getStringUUID(),"npc/shops/"+id,null),data->{if(!nearby(p,id)){error(p,"Approche-toi du marchand.");return;}configure(npc,data);CATALOGUES.put(p.getUUID(),id,data,generation);data.addProperty("entity",npc.getStringUUID());if(!edit)data.addProperty("open_request",request);view(p,data,edit);});
+        async(p,()->EconomyBridge.request(p.getStringUUID(),"npc/shops/"+id,null),data->{if(!nearby(p,id)){error(p,"Approche-toi du marchand.");return;}if(!npc.getPersistentData().contains("StudioShop"))configure(npc,data);CATALOGUES.put(p.getUUID(),id,data,generation);data.addProperty("entity",npc.getStringUUID());if(!edit)data.addProperty("open_request",request);view(p,data,edit);});
     }
     private static void view(ServerPlayer p,JsonObject data,boolean edit){
         data.addProperty("can_edit",admin(p));
@@ -59,7 +59,11 @@ public final class WorkshopServer {
     }
     @net.minecraftforge.eventbus.api.SubscribeEvent public static void stop(net.minecraftforge.event.server.ServerStoppedEvent event){CATALOGUES.clear();PLACEMENT.clear();BUSY.clear();}
     private static void inventory(ServerPlayer p,JsonObject data){data.addProperty("can_edit",admin(p));JsonArray rows=new JsonArray();for(var stack:p.getInventory().items){if(stack.isEmpty())continue;JsonObject item=new JsonObject();var copy=stack.copy();copy.setCount(1);item.addProperty("nbt",copy.save(new CompoundTag()).toString());item.addProperty("item_id",net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem()).toString());item.addProperty("name",stack.getHoverName().getString());rows.add(item);}data.add("inventory",rows);JsonArray skins=new JsonArray();for(var value:fr.renblood.npcshopkeeper.manager.npc.GlobalNpcManager.getAllNpcData().values()){Object texture=value.get("Texture");if(texture instanceof String s&&!s.isBlank())skins.add(s);}data.add("skins",skins);}
-    public static boolean nearby(ServerPlayer p,String id){return NpcEntityIndex.all().stream().anyMatch(n->n.level()==p.level()&&!n.isRemoved()&&id.equals(n.getPersistentData().getString("RenbloodShopId"))&&n.distanceToSqr(p)<100);}
+    public static String shopId(TradeNpcEntity npc) {
+        var tag = npc.getPersistentData();
+        return tag.getString(tag.contains("StudioShop") ? "StudioShop" : "RenbloodShopId");
+    }
+    public static boolean nearby(ServerPlayer p,String id){return NpcEntityIndex.all().stream().anyMatch(n->n.level()==p.level()&&!n.isRemoved()&&id.equals(shopId(n))&&n.distanceToSqr(p)<100);}
     public static void handle(ServerPlayer p,String action,JsonObject data)throws Exception{
         switch(action){
             case "SHOP_CREATE" -> {HitResult hit=p.pick(6,0,false);create(p,hit instanceof BlockHitResult b?b.getBlockPos().above():p.blockPosition());}

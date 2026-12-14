@@ -67,6 +67,7 @@ public final class NsCommand {
                     .then(Commands.literal("create").executes(c->{var p=c.getSource().getPlayerOrException();fr.renblood.npcshopkeeper.services.WorkshopServer.create(p,p.blockPosition());return 1;})))
                 .then(Commands.literal("npc")
                         .requires(CommandPermissions::isAdmin)
+                        .then(Commands.literal("inspect").executes(c -> StudioInspector.inspect(c.getSource())))
                         .then(Commands.literal("create")
                                 .executes(context -> {
                                     ServerPlayer player = context.getSource().getPlayerOrException();
@@ -209,6 +210,7 @@ public final class NsCommand {
         source.sendSuccess(() -> Component.literal("NpcShopkeeper - commands /npcshopkeeper")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
         helpLine(source, "/ns help", "Aide NPC Shopkeeper.");
+        source.sendSuccess(() -> Component.literal("/ns npc inspect · Vise le PNJ pour voir son origine et ses actions."), false);
         source.sendSuccess(() -> Component.literal("Client d’auberge : clic droit pour voir la commande, puis Maj + clic droit avec le plat en main."), false);
         helpLine(source, "/ns road define <remove|cancel|finish>", "Gère la définition d'une route.");
 

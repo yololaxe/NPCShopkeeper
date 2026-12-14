@@ -350,6 +350,17 @@ public final class GlobalNpcSpawnManager {
         entity.getPersistentData().putString("ApiNpcType", type);
         entity.getPersistentData().putBoolean("ApiIsShopkeeper", "SHOPKEEPER".equalsIgnoreCase(type));
         entity.getPersistentData().remove("ApiQuestIds");
+        var tag = entity.getPersistentData();
+        tag.remove("StudioShop");
+        tag.remove("StudioLore");
+        if (spawn.meta != null) {
+            if (spawn.meta.get("studioShop") instanceof String id && id.matches("[a-fA-F0-9-]{36}"))
+                tag.putString("StudioShop", id);
+            if (spawn.meta.get("studioLore") instanceof String lore && !lore.isBlank())
+                tag.putString("StudioLore", lore);
+        }
+        tag.putString("StudioQuests", spawn.quest_links == null ? "" : spawn.quest_links.stream()
+                .limit(12).map(q -> q.name + " " + q.roles).collect(Collectors.joining(" · ")));
     }
 
     private static List<TradeNpcEntity> findSpawnCandidates(ServerLevel level, NpcSpawn spawn) {

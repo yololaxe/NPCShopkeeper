@@ -346,6 +346,14 @@ public class TradeNpcEntity extends Villager {
                 fr.renblood.npcshopkeeper.services.WorkshopServer.open(serverPlayer,this,serverPlayer.isShiftKeyDown());
                 return InteractionResult.SUCCESS;
             }
+            if (getPersistentData().contains("StudioShop")) {
+                if (serverPlayer.isShiftKeyDown()) {
+                    fr.renblood.npcshopkeeper.services.WorkshopServer.open(serverPlayer, this, false);
+                    return InteractionResult.SUCCESS;
+                }
+                serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("Maj + clic droit · Marchander")
+                        .withStyle(net.minecraft.ChatFormatting.GOLD), true);
+            }
             if (this.isCaptain()) {
                 fr.renblood.npcshopkeeper.services.VoyageService.open(serverPlayer,getPortName(),serverPlayer.isShiftKeyDown()&&serverPlayer.hasPermissions(2));
                 return InteractionResult.SUCCESS;
